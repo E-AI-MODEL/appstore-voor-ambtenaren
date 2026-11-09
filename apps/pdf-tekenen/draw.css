@@ -1,0 +1,68 @@
+.choices {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.choice-label,
+.pager span {
+  margin: 0;
+}
+
+.choice-label {
+  font-weight: 600;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.pager span {
+  color: var(--muted);
+}
+
+.stage {
+  overflow: auto;
+  max-height: 75vh;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #e7e5e4;
+}
+
+.stage canvas {
+  display: block;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(28 25 23 / 18%);
+  touch-action: none;
+}
+
+.stage canvas.pen,
+.stage canvas.marker {
+  cursor: crosshair;
+}
+
+.stage canvas.eraser {
+  cursor: cell;
+}
+
+.stage p {
+  margin: 0 0 0.5rem;
+  text-align: center;
+}
+
+button:disabled,
+button:disabled:hover {
+  opacity: 0.5;
+  background: var(--accent);
+  cursor: default;
+}
+
+button.secondary:disabled,
+button.secondary:disabled:hover {
+  background: var(--secondary);
+}

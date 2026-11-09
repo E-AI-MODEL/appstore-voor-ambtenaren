@@ -1,0 +1,6 @@
+{
+  "title": "QR-code maken",
+  "description": "Maak een QR-code van een tekst en sla die op als PNG.",
+  "version": "1",
+  "tags": ["Afbeelding"]
+}

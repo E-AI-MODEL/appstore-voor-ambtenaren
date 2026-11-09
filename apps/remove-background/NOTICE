@@ -1,0 +1,3 @@
+U²-Net (u2netp) by Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar Zaiane and Martin Jagersand.
+The model weights are Apache-2.0. Cite Qin et al., Pattern Recognition 106 (2020), 107404.
+ONNX Runtime Web is MIT, copyright Microsoft.

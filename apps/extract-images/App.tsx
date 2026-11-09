@@ -1,0 +1,208 @@
+import { downloadBlob, DropZone, Status, type Notice } from '@shared/_components'
+import { setExampleFiller } from '@shared/exampleFill'
+import JSZip from 'jszip'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { kindOf, pullImages, resultNote } from './extract'
+import './images.css'
+import { canPreview } from './office'
+import { sampleList, type SampleKind } from './sample'
+
+type Shown = {
+  name: string
+  blob: Blob
+  url: string | null
+  size: number
+}
+
+type Group = {
+  source: string
+  images: Shown[]
+  note: string
+}
+
+export function App() {
+  const [groups, setGroups] = useState<Group[]>([])
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  busyRef.current = busy
+
+  useEffect(() => {
+    const load = (kind: SampleKind) => {
+      if (busyRef.current) return false
+      void sampleList(kind).then((files) => openFiles(files))
+      return true
+    }
+    const stops = [
+      setExampleFiller('pdf', () => load('pdf')),
+      setExampleFiller('docx', () => load('docx')),
+      setExampleFiller('pptx', () => load('pptx')),
+    ]
+    return () => {
+      for (const stop of stops) stop()
+    }
+  }, [])
+
+  function replace(next: Group[]) {
+    setGroups((current) => {
+      revoke(current)
+      return next
+    })
+  }
+
+  async function openFiles(list: FileList | null) {
+    const files = [...(list ?? [])]
+    if (files.length === 0) return
+    setBusy(true)
+    setNotice(null)
+    const next: Group[] = []
+    const rejected: string[] = []
+    try {
+      for (const file of files) {
+        const kind = kindOf(file)
+        if (kind === 'old') {
+          rejected.push(`${file.name} is een oud formaat. Gebruik een .docx, .pptx of .pdf.`)
+          continue
+        }
+        if (!kind) {
+          rejected.push(`${file.name} is geen PDF, Word- of PowerPoint-bestand.`)
+          continue
+        }
+        try {
+          const result = await pullImages(file, kind)
+          next.push({
+            source: file.name,
+            images: result.images.map(show),
+            note: resultNote(result),
+          })
+        } catch (cause) {
+          rejected.push(cause instanceof Error ? cause.message : `Kon ${file.name} niet openen.`)
+        }
+      }
+      replace(next)
+      const found = next.reduce((total, group) => total + group.images.length, 0)
+      if (next.length === 0) {
+        setNotice({ kind: 'error', text: rejected.join(' ') })
+      } else if (found === 0) {
+        setNotice({ kind: 'warning', text: joinNote(rejected, 'Geen afbeeldingen gevonden.') })
+      } else if (rejected.length > 0) {
+        setNotice({ kind: 'warning', text: rejected.join(' ') })
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function save(images: Shown[], name: string) {
+    if (images.length === 0) return
+    setBusy(true)
+    try {
+      if (images.length === 1) {
+        downloadBlob(images[0].blob, images[0].name)
+        setNotice({ kind: 'success', text: `${images[0].name} opgeslagen.` })
+        return
+      }
+      const zip = new JSZip()
+      for (const image of images) zip.file(image.name, image.blob)
+      downloadBlob(await zip.generateAsync({ type: 'blob' }), name)
+      setNotice({ kind: 'success', text: `${name} opgeslagen, met ${images.length} afbeeldingen.` })
+    } catch {
+      setNotice({ kind: 'error', text: 'Kon de afbeeldingen niet opslaan.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const found = groups.reduce((total, group) => total + group.images.length, 0)
+
+  return (
+    <div class="stack">
+      <DropZone
+        hint="Zet hier een PDF, Word- of PowerPoint-bestand neer."
+        label="Kies een bestand"
+        accept=".pdf,.docx,.docm,.pptx,.pptm,application/pdf"
+        multiple
+        onFiles={(files) => void openFiles(files)}
+      />
+      {groups.map((group, index) => (
+        <section class="panel" key={`${group.source}-${index}`}>
+          <p>
+            {group.source}: {countLabel(group.images.length)}.
+          </p>
+          {group.note ? <p class="meta">{group.note}</p> : null}
+          {group.images.length > 0 ? (
+            <ul class="images">
+              {group.images.map((image) => (
+                <li key={image.name}>
+                  {image.url ? <img src={image.url} alt={image.name} /> : <p class="empty">Geen voorbeeld</p>}
+                  <p>
+                    {image.name}
+                    <span class="meta">{formatSize(image.size)}</span>
+                  </p>
+                  <button type="button" class="secondary" disabled={busy} onClick={() => void save([image], image.name)}>
+                    Opslaan
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {group.images.length > 1 ? (
+            <p class="actions">
+              <button type="button" disabled={busy} onClick={() => void save(group.images, `${stem(group.source)}-afbeeldingen.zip`)}>
+                {busy ? 'Bezig…' : 'Alles opslaan als zip'}
+              </button>
+            </p>
+          ) : null}
+        </section>
+      ))}
+      {found > 1 && groups.length > 1 ? (
+        <p class="actions">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void save(groups.flatMap((group) => group.images.map((image) => ({ ...image, name: `${stem(group.source)}-${image.name}` }))), 'afbeeldingen.zip')}
+          >
+            {busy ? 'Bezig…' : 'Alles opslaan als zip'}
+          </button>
+        </p>
+      ) : null}
+      <Status notice={notice} />
+    </div>
+  )
+}
+
+function show(image: { name: string; type: string; bytes: Uint8Array }): Shown {
+  const blob = new Blob([new Uint8Array(image.bytes)], { type: image.type })
+  return {
+    name: image.name,
+    blob,
+    url: canPreview(image.type) ? URL.createObjectURL(blob) : null,
+    size: image.bytes.length,
+  }
+}
+
+function revoke(groups: Group[]) {
+  for (const group of groups) {
+    for (const image of group.images) {
+      if (image.url) URL.revokeObjectURL(image.url)
+    }
+  }
+}
+
+function joinNote(rejected: string[], text: string) {
+  return rejected.length > 0 ? `${text} ${rejected.join(' ')}` : text
+}
+
+function countLabel(count: number) {
+  return `${count} ${count === 1 ? 'afbeelding' : 'afbeeldingen'}`
+}
+
+function stem(name: string) {
+  return name.replace(/\.[^.]+$/, '') || 'document'
+}
+
+function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} bytes`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`
+  return `${(bytes / (1024 * 1024)).toLocaleString('nl', { maximumFractionDigits: 1 })} MB`
+}

@@ -1,0 +1,66 @@
+.choices,
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.choice,
+.columns label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-weight: 400;
+}
+
+.choice select {
+  width: auto;
+}
+
+.choice input,
+.columns input,
+table input {
+  width: auto;
+}
+
+.table-wrap {
+  overflow: auto;
+  max-height: 28rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  padding: 0.35rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+
+.meta {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+
+.actions {
+  margin-top: 0.75rem;
+}
+
+textarea {
+  margin-top: 0.75rem;
+}

@@ -1,0 +1,24 @@
+.paths {
+  margin: 0.25rem 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.paths li {
+  overflow-wrap: anywhere;
+}
+
+.group-title {
+  margin: 0;
+}
+
+button:disabled,
+button:disabled:hover {
+  opacity: 0.5;
+  background: var(--accent);
+  cursor: default;
+}
+
+button.secondary:disabled,
+button.secondary:disabled:hover {
+  background: var(--secondary);
+}

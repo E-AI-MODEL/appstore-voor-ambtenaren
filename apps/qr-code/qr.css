@@ -1,0 +1,9 @@
+.preview {
+  display: block;
+  width: min(16rem, 100%);
+  height: auto;
+  margin-top: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+}
