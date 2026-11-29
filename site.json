@@ -5,6 +5,18 @@
   "pages": [
     { "id": "apps", "label": "Apps", "kind": "apps" },
     {
+      "id": "verbindingen",
+      "label": "Verbindingen",
+      "kind": "graph",
+      "heading": "Welke apps werken samen",
+      "paragraphs": [
+        "Sommige apps geven een bestand aan een andere app door, zonder dat je het eerst opslaat en weer opzoekt. Bij PDF bewerken staat bijvoorbeeld Teken op deze PDF, en bij Afbeelding bewerken staat Naar PDF.",
+        "Je kunt de verbindingen op twee manieren bekijken. De kaart zet elke app als stip neer en elke doorgeefknop als pijl; de lijst zet de apps onder elkaar met hun knoppen erbij. De schakelaar daarboven wisselt tussen die twee, en je keuze blijft op dit apparaat staan.",
+        "De andere app opent in een nieuw venster en krijgt het bestand meteen mee. Je hoeft niets te downloaden en er gaat niets naar een server: ook dit gebeurt op je eigen computer.",
+        "De meeste apps hebben geen doorgeefknop nodig. Ze staan onder de kaart of de lijst, want een app die alleen werkt is geen gemis."
+      ]
+    },
+    {
       "id": "why",
       "label": "Waarom",
       "heading": "Een zakmes voor ambtenaren",
@@ -28,7 +40,9 @@
       "label": "Beveiliging",
       "heading": "Controleren of een bestand klopt",
       "paragraphs": [
-        "Elke app is één HTML-bestand dat je downloadt en daarna zonder internet opent. Wat je in een app doet, blijft op je eigen computer. Er gaat niets naar een server.",
+        "Elke app is één HTML-bestand dat je downloadt en daarna zonder internet opent. Wat je in een app doet, blijft op je eigen computer. Er gaat niets naar een server, behalve bij Chat.",
+        "Geen enkele app gaat het netwerk op, tenzij dat er uitdrukkelijk bij staat. Dat staat alleen bij Chat: die verstuurt berichten en bestanden versleuteld via servers van Tailscale, en daarvoor geldt het fair-use-beleid van Tailscale. Bij alle andere apps kun je de internetverbinding uitzetten voordat je ze opent; ze werken dan precies hetzelfde.",
+        "Deze pagina zelf haalt iets op als je hier een zip met apps samenstelt: dan komen de gekozen bestanden van de plek waar ze staan. De apps in die zip doen dat niet.",
         "Wil je zeker weten dat je hetzelfde bestand hebt als op deze pagina? Bij de download zit een klein tekstbestand met een code: een vingerafdruk van het bestand. Zijn die twee codes gelijk, dan is er niets aan het bestand veranderd."
       ],
       "digests": true

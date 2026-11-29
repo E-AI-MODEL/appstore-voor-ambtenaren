@@ -4,13 +4,20 @@ export function ChatHelp() {
   return (
     <>
       <section class="panel">
-        <p>De sleutel ontstaat op dit apparaat. Berichten gaan versleuteld naar de ander, via de relays van Tailcat.</p>
+        <p>
+          De sleutel ontstaat op dit apparaat. Berichten gaan versleuteld naar de ander, via servers van Tailscale
+          (Tailcat). Daarvoor geldt het fair-use-beleid van Tailscale.
+        </p>
         <ol>
           <li>Kies Maak een sleutel en kopieer die.</li>
           <li>De ander plakt de sleutel en kiest Gebruik deze sleutel. Daarna kan die een bericht sturen.</li>
           <li>
             Voor een antwoord maakt de ander ook een sleutel. Het eerste bericht neemt het antwoordadres mee. Of die
             plakt <code>#invite=</code> en de sleutel achter het eigen bestand: dan gaat het hallo vanzelf.
+          </li>
+          <li>
+            Met Gesprek zwart lakken gaat het gesprek als tekst naar Zwart lakken, om namen en nummers eruit te halen
+            voordat je het doorgeeft. De bestanden zelf gaan niet mee; hun naam staat wel in de tekst.
           </li>
         </ol>
       </section>

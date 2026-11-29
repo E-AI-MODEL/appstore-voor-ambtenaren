@@ -1,5 +1,6 @@
 import { FileButton, Sidebar, SidebarSection, Status, type Notice } from '@shared/_components'
 import { setExampleFiller } from '@shared/exampleFill'
+import { acceptHandoff } from '@shared/handoff'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { analyze, longSentenceWords, longWordLetters, type Analysis } from './analyze'
 import './check.css'
@@ -27,8 +28,19 @@ export function App() {
     })
   }, [])
 
+  /* Een andere app kan deze openen en een tekst meegeven, bijvoorbeeld een
+     selectie uit een CSV. Die komt in hetzelfde vak als bij Open een bestand. */
+  useEffect(
+    () =>
+      acceptHandoff((files) => {
+        const file = files[0]
+        if (file) void openFile(file)
+      }),
+    [],
+  )
+
   async function openFile(file: File) {
-    if (busy) return
+    if (busyRef.current) return
     setBusy(true)
     setNotice(null)
     try {
@@ -70,7 +82,7 @@ export function App() {
             </label>
             <p class="actions">
               <FileButton
-                accept=".txt,.md,.text,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                accept=".txt,.text,.md,.markdown,.mdown,.mkd,.mkdn,.rst,.log,.csv,.tsv,.json,.xml,.html,.htm,.yml,.yaml,.srt,.vtt,.tex,.docx,.pdf,text/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 secondary
                 onFiles={openList}
               >

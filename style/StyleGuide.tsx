@@ -1,8 +1,10 @@
-import { ExampleButton, Sidebar, SidebarSection } from '@shared/_components'
+import { BatchOutputs, ExampleButton, Sidebar, SidebarSection } from '@shared/_components'
 import '@shared/base.css'
 import { AppSettings, SettingsInfo } from '@shared/AppSettings'
+import { BrandHeader } from '@shared/BrandHeader'
 import { setExampleFiller } from '@shared/exampleFill'
 import { Help } from '@shared/Help'
+import { ShortcutList } from '@shared/Shortcuts'
 import { StoreFooter } from '@shared/StoreFooter'
 import { ThemeSwitch } from '@shared/ThemeSwitch'
 import { useEffect } from 'preact/hooks'
@@ -23,6 +25,7 @@ export function StyleGuide() {
             <h2>Palet</h2>
             <ul class="swatches">
               <li><span class="swatch accent" /> Primair <code>--accent</code></li>
+              <li><span class="swatch brand" /> Merk <code>--brand</code></li>
               <li><span class="swatch secondary" /> Secundair <code>--secondary</code></li>
               <li><span class="swatch info" /> Info <code>--info</code></li>
               <li><span class="swatch success" /> Geslaagd <code>--success</code></li>
@@ -38,6 +41,15 @@ export function StyleGuide() {
               De kleuren staan in <code>src/base.css</code> en volgen het systeem, tot iemand de schakelaar in het tandwiel
               gebruikt; die keuze blijft bewaard. Gebruik de variabelen, geen vaste kleuren.
             </p>
+          </section>
+
+          <section class="specimen">
+            <h2>Merkbalk</h2>
+            <p class="meta">
+              Elke app en de winkel dragen boven aan de pagina de blauwe balk met het icoon en de naam van de Pilot
+              Informatie Autonomie. Hij staat buiten de smalle kolom, zodat hij van rand tot rand loopt.
+            </p>
+            <BrandHeader />
           </section>
 
           <section class="specimen">
@@ -67,10 +79,28 @@ export function StyleGuide() {
           </section>
 
           <section class="specimen">
+            <h2>Toetsen</h2>
+            <p class="meta">
+              Elke app opent dit overzicht met <kbd>?</kbd> en sluit het met <kbd>Esc</kbd>. De toetsen van de app staan
+              bovenaan, de algemene eronder. Hier staat de lijst los.
+            </p>
+            <div class="panel">
+              <ShortcutList
+                rows={[
+                  { keys: ['Ctrl', 'Z'], text: 'Een stap terug' },
+                  { keys: ['Ctrl', 'Shift', 'Z'], text: 'Een stap vooruit' },
+                  { keys: ['?'], text: 'Dit overzicht' },
+                  { keys: ['Esc'], text: 'Sluit een venster of paneel' },
+                ]}
+              />
+            </div>
+          </section>
+
+          <section class="specimen">
             <h2>Thema</h2>
             <header class="page-header">
               <h1>Titel</h1>
-              <p class="lede">De schakelaar zit in het tandwiel linksonder en onthoudt de keuze.</p>
+              <p class="lede">De schakelaar zit in het tandwiel rechtsonder en onthoudt de keuze.</p>
               <div class="page-tools">
                 <ThemeSwitch />
               </div>
@@ -200,6 +230,26 @@ export function StyleGuide() {
           </section>
 
           <section class="specimen">
+            <h2>Reeks</h2>
+            <p class="meta">
+              De uitkomsten van meerdere bestanden die met dezelfde instellingen zijn verwerkt. Elk bestand is los te
+              bewaren; bij meer dan één komt er een zip bij.
+            </p>
+            <div class="panel">
+              <BatchOutputs
+                total={3}
+                busy={false}
+                zipName="voorbeeld.zip"
+                results={[
+                  { name: 'foto-1.png', blob: new Blob(['een']) },
+                  { name: 'foto-2.png', blob: new Blob(['twee']) },
+                ]}
+                failures={[{ name: 'foto-3.gif', message: 'Kon de afbeelding niet lezen.' }]}
+              />
+            </div>
+          </section>
+
+          <section class="specimen">
             <h2>Voettekst</h2>
             <StoreFooter />
           </section>
@@ -207,7 +257,7 @@ export function StyleGuide() {
           <section class="specimen">
             <h2>Instellingen</h2>
             <p class="meta">
-              Het tandwiel linksonder opent dit paneel. Hier staat het los, zonder vaste plek in de hoek.
+              Het tandwiel rechtsonder opent dit paneel. Hier staat het los, zonder vaste plek in de hoek.
             </p>
             <div class="settings-demo">
               <AppSettings />

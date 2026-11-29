@@ -1,6 +1,6 @@
 {
   "title": "Afbeeldingen verkleinen",
-  "description": "Verklein of vergroot een PNG, JPEG, WebP of GIF en sla het resultaat op.",
-  "version": "1.1.9",
+  "description": "Verklein of vergroot een of meer PNG-, JPEG-, WebP- of GIF-bestanden en bewaar het resultaat los of als zip.",
+  "version": "1.4.1",
   "tags": ["Afbeelding"]
 }

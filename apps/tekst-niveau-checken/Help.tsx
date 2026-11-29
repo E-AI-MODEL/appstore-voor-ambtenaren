@@ -9,7 +9,14 @@ export function TextHelp() {
           lange zinnen, lange woorden, ambtelijke woorden en zinnen met 'worden'.
         </p>
         <ol>
-          <li>Plak een tekst of open een TXT-, Markdown-, DOCX- of PDF-bestand.</li>
+          <li>
+            Plak een tekst of open een bestand. Elk tekstbestand kan: TXT, Markdown, CSV, JSON, HTML en meer. DOCX en
+            PDF worden ook gelezen.
+          </li>
+          <li>
+            Komt de tekst uit een andere app, zoals een selectie uit CSV bekijken of een stuk uit de
+            Markdown-bewerker, dan staat hij er al in. Je kunt hem hier meteen aanpassen.
+          </li>
           <li>Bekijk de indruk links in de zijbalk. Groen leest vlot, oranje kan eenvoudiger, rood is nog taai.</li>
           <li>
             Loop de lijsten na: begin bij de langste zinnen. Hak ze in tweeën en vervang ambtelijke woorden door het
