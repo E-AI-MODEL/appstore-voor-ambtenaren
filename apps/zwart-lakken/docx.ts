@@ -7,6 +7,8 @@ const packageRel = 'http://schemas.openxmlformats.org/package/2006/relationships
 const xmlNS = 'http://www.w3.org/XML/1998/namespace'
 const xmlns = 'http://www.w3.org/2000/xmlns/'
 
+type ZipWithComment = JSZip & { comment?: string | null }
+
 type Piece = {
   node: Text
   start: number
@@ -69,6 +71,13 @@ export async function redactDocx(source: DocxSource, ranges: readonly Range[]) {
   }
   expected += text.slice(cursor)
   if (!changed) throw fail('De geselecteerde tekst kon niet worden teruggevonden in het Word-bestand.')
+  // Do not change arbitrary custom XML: it can feed unrelated fields.
+  // Remove matching ZIP comments instead of copying them to the new package.
+  const archive = zip as ZipWithComment
+  if (archive.comment && hasSecret(archive.comment, secrets)) archive.comment = ''
+  for (const entry of Object.values(zip.files)) {
+    if (entry.comment && hasSecret(entry.comment, secrets)) entry.comment = ''
+  }
   await scrubProperties(zip, secrets)
   const bytes = await zip.generateAsync({ type: 'uint8array' })
   // Re-open the exact bytes that will be downloaded.
@@ -384,15 +393,12 @@ function isTextProperty(path: string, element: Element) {
   if (path === 'docProps/core.xml') return ['title', 'subject', 'creator', 'keywords', 'description', 'lastModifiedBy', 'category', 'contentStatus', 'identifier', 'language', 'version'].includes(element.localName)
   if (path === 'docProps/app.xml') return ['Company', 'Manager', 'Template', 'HyperlinkBase', 'Application', 'lpstr', 'lpwstr', 'bstr'].includes(element.localName)
   if (path === 'docProps/custom.xml') return ['lpstr', 'lpwstr', 'bstr'].includes(element.localName)
-  if (/^customXml\/item\d+\.xml$/.test(path)) return true
-  if (/^word\/charts\/chart\d+\.xml$/.test(path)) return element.localName === 't'
-  if (/^word\/diagrams\/data\d+\.xml$/.test(path)) return element.localName === 't'
   return false
 }
 
 async function scrubProperties(zip: JSZip, secrets: readonly string[]) {
   for (const path of Object.keys(zip.files)) {
-    if (zip.files[path].dir || !/^(?:docProps\/|customXml\/item\d+\.xml$|word\/(?:charts\/chart|diagrams\/data)\d+\.xml$)/.test(path)) continue
+    if (zip.files[path].dir || !/^docProps\//.test(path)) continue
     const xml = await zip.file(path)!.async('string')
     const doc = parseXml(xml)
     let changed = false
@@ -411,9 +417,13 @@ async function scrubProperties(zip: JSZip, secrets: readonly string[]) {
 
 async function auditPackage(zip: JSZip, parts: readonly Part[], secrets: readonly string[]) {
   checkPackage(zip)
+  const archiveComment = (zip as ZipWithComment).comment
+  if (archiveComment && hasSecret(archiveComment, secrets)) throw fail('Geselecteerde informatie staat nog in ZIP-commentaar. Er is geen Word-bestand opgeslagen.')
   const shown = new Map(parts.map((part) => [part.path, part]))
   for (const path of Object.keys(zip.files)) {
     if (zip.files[path].dir) continue
+    const comment = zip.files[path].comment
+    if (comment && hasSecret(comment, secrets)) throw fail('Geselecteerde informatie staat nog in ZIP-commentaar. Er is geen Word-bestand opgeslagen.')
     const part = shown.get(path)
     const doc = part?.doc ?? parseXml(await zip.file(path)!.async('string'))
     const visible = new Set<Node>(part?.pieces.map((piece) => piece.node) ?? [])

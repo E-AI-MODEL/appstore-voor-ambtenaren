@@ -1,4 +1,4 @@
-import { cover, type Range } from './paint'
+import { cover, type Range } from './paint.ts'
 
 export type TextRun = { start: number; end: number; text: string; dir: string }
 export type PixelRect = { x: number; y: number; w: number; h: number }
