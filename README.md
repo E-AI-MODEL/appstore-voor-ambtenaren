@@ -37,6 +37,7 @@ Set the store name and public URL in `site.json` before you publish. Every foote
 npm run dev
 npm run create-app -- <slug> --title "Name" --description "One sentence."
 npm run bump -- --patch --all
+npm run contributors
 npm run build
 ```
 
@@ -45,6 +46,8 @@ npm run build
 `npm run create-app` adds `apps/<slug>/`. The slug matches `[a-z0-9-]+`. `--title` and `--description` are optional.
 
 `npm run bump` raises the version in `apps/<slug>/app.json`. Use `--patch`, `--minor` or `--major`, then `--all` or the slugs. A change in `src/base.css` lands in every built app, so that change needs `--patch --all`.
+
+`npm run contributors` rewrites the contributor table in this file from the `contributors` fields in `apps/*/app.json`. Add `--check` to fail instead of writing, which is what CI does.
 
 `npm run build` writes `dist/` and checks that every page is self-contained. It also writes `dist/apps/<slug>.html.sha256`. The store lists the same SHA-256. Check a download with:
 
@@ -145,3 +148,14 @@ JSON
 
 Or tick the same boxes in Settings → Branches → `main`. `required_approving_review_count` is `0` so you can merge your own pull request; raise it when someone else works on the repository. If the API answers `Upgrade to GitHub Pro or make this repository public`, the plan does not include protection yet; the deploy check above is then the backstop.
 
+
+## Contributors
+
+The people who built or improved an app, with the app they worked on. The list comes from the `contributors` field in `apps/<slug>/app.json`: the same names appear in the cog of that app and in the Bijdragers tab of the store. `npm run contributors` rewrites the table below; CI fails when it is out of date.
+
+<!-- contributors:start -->
+
+- **EAI**: [Zwart lakken](apps/zwart-lakken/)
+- **Joost Plattel**: [Achtergrond verwijderen](apps/remove-background/), [Afbeelding bewerken](apps/edit-image/), [Afbeeldingen extraheren](apps/extract-images/), [Afbeeldingen omzetten](apps/convert-images/), [Afbeeldingen verkleinen](apps/resize-images/), [Bestanden hernoemen](apps/file-renamer/), [Bingokaart](apps/bingokaart/), [Chat](apps/chat/), [CSV bekijken](apps/view-csv/), [Documenten omzetten](apps/convert-documents/), [Dubbele bestanden](apps/dubbele-bestanden/), [Gegevens verbergen](apps/verberg-gegevens/), [Grafieken uit Excel](apps/grafieken-uit-excel/), [Handtekening maken](apps/handtekening/), [Leren typen](apps/leren-typen/), [Mappen inspecteren](apps/file-browser/), [Markdown bewerken](apps/markdown/), [Mbox naar Markdown](apps/mbox-naar-markdown/), [Mbox-statistieken](apps/mbox-statistieken/), [Metadata van foto's](apps/foto-metadata/), [Nummers controleren](apps/check-numbers/), [PDF als concept](apps/pdf-concept/), [PDF bewerken](apps/edit-pdf/), [PDF naar afbeeldingen](apps/pdf-naar-afbeelding/), [PDF tekenen](apps/pdf-tekenen/), [PDF verkleinen](apps/pdf-verkleinen/), [Presentatie maken](apps/presentatie/), [QR-code maken](apps/qr-code/), [Sneltoetsen](apps/sneltoetsen/), [Tekst vervangen](apps/koppelingen-herstellen/), [Teksten vergelijken](apps/compare-texts/), [Tekstniveau checken](apps/tekst-niveau-checken/), [Zwart lakken](apps/zwart-lakken/)
+
+<!-- contributors:end -->
