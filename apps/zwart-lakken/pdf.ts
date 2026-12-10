@@ -1,5 +1,11 @@
 import {
   PDFDocument,
+  PDFArray,
+  PDFDict,
+  PDFName,
+  PDFRef,
+  PDFStream,
+  type PDFObject,
   StandardFonts,
   TextRenderingMode,
   beginText,
@@ -105,6 +111,7 @@ export async function redactPdf(source: PdfSource, ranges: readonly Range[], onP
     } catch {
       original = null
     }
+    const retired = new Set<PDFObject>()
     const checks: PageCheck[] = []
     let rewritten = 0
     let paintedPages = 0
@@ -133,6 +140,7 @@ export async function redactPdf(source: PdfSource, ranges: readonly Range[], onP
           try {
             const [page] = await out.copyPages(original, [index])
             out.addPage(page)
+            rememberContents(out, page, retired)
             writePageContent(out, page, [redaction.content])
             checks.push({ kind: 'rewritten', text: redaction.text, bars: redaction.bars })
             rewritten += 1
@@ -154,7 +162,9 @@ export async function redactPdf(source: PdfSource, ranges: readonly Range[], onP
       checks.push({ kind: 'painted', ...geometry, layer })
     }
     if (!checks.some((check) => check.kind === 'rewritten' || (check.kind === 'painted' && check.marks.length))) unsafePdf()
-    const bytes = await out.save()
+    const retiredRefs = await pruneObjects(out, retired)
+    const bytes = await out.save({ useObjectStreams: false, updateFieldAppearances: false })
+    await verifyObjects(bytes, retiredRefs)
     const previews = await verifyExport(bytes, current.bytes, checks)
     return { bytes, previews, rewritten, painted: paintedPages }
   } catch (cause) {
@@ -162,6 +172,82 @@ export async function redactPdf(source: PdfSource, ranges: readonly Range[], onP
     throw new Error('Kon de PDF niet betrouwbaar gelakt opslaan. Er is geen bestand opgeslagen.')
   } finally {
     await task.destroy().catch(() => undefined)
+  }
+}
+
+/** Record the copied streams and their references before replacing /Contents. */
+function rememberContents(pdf: PDFDocument, page: PDFPage, retired: Set<PDFObject>) {
+  const contents = page.node.get(PDFName.of('Contents'))
+  if (!contents) unsafePdf()
+  const pending: PDFObject[] = [contents]
+  while (pending.length) {
+    const object = pending.pop()!
+    if (retired.has(object)) continue
+    retired.add(object)
+    if (object instanceof PDFRef) {
+      const target = pdf.context.lookup(object)
+      if (!target) unsafePdf()
+      pending.push(target)
+    } else if (object instanceof PDFArray) {
+      pending.push(...object.asArray())
+    } else if (!(object instanceof PDFStream)) unsafePdf()
+  }
+}
+
+/** Follow trailer roots through every indirect reference, including stream dictionaries. */
+function reachableObjects(pdf: PDFDocument) {
+  const pending: PDFObject[] = []
+  if (!pdf.context.trailerInfo.Root) unsafePdf()
+  for (const root of Object.values(pdf.context.trailerInfo)) {
+    if (root) pending.push(root)
+  }
+  const reached = new Set<PDFObject>()
+  const refs = new Set<string>()
+  while (pending.length) {
+    const object = pending.pop()!
+    if (reached.has(object)) continue
+    reached.add(object)
+    if (object instanceof PDFRef) {
+      refs.add(object.toString())
+      const target = pdf.context.lookup(object)
+      if (!target) unsafePdf()
+      pending.push(target)
+    } else if (object instanceof PDFStream) {
+      pending.push(object.dict)
+    } else if (object instanceof PDFDict) {
+      for (const [, value] of object.entries()) pending.push(value)
+    } else if (object instanceof PDFArray) {
+      pending.push(...object.asArray())
+    }
+  }
+  return { reached, refs }
+}
+
+/** pdf-lib saves registered objects even if unreachable. Flush deferred
+ * font/image embeddings first; never discard a reachable shared stream.
+ */
+async function pruneObjects(pdf: PDFDocument, retired: ReadonlySet<PDFObject>) {
+  await pdf.flush()
+  const { reached, refs } = reachableObjects(pdf)
+  for (const object of retired) {
+    if (reached.has(object) || (object instanceof PDFRef && refs.has(object.toString()))) unsafePdf()
+  }
+  const retiredRefs = new Set<string>()
+  for (const [ref, object] of pdf.context.enumerateIndirectObjects()) {
+    if (retired.has(object) || retired.has(ref)) retiredRefs.add(ref.toString())
+    if (!refs.has(ref.toString())) pdf.context.delete(ref)
+  }
+  return retiredRefs
+}
+
+/** Structural check of the actual serialized bytes. Not a guarantee about
+ * arbitrary hidden content in otherwise reachable objects.
+ */
+async function verifyObjects(bytes: Uint8Array, retiredRefs: ReadonlySet<string>) {
+  const pdf = await PDFDocument.load(bytes.slice(), { updateMetadata: false, throwOnInvalidObject: true })
+  const { refs } = reachableObjects(pdf)
+  for (const [ref] of pdf.context.enumerateIndirectObjects()) {
+    if (!refs.has(ref.toString()) || retiredRefs.has(ref.toString())) unsafePdf()
   }
 }
 
