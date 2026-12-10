@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import { PDFDocument, PDFName, PDFString, PDFRawStream, decodePDFRawStream, StandardFonts, degrees, rgb, setTextRenderingMode, TextRenderingMode } from 'pdf-lib'
+import { PDFDict, PDFDocument, PDFName, PDFString, PDFRawStream, decodePDFRawStream, StandardFonts, degrees, rgb, setTextRenderingMode, TextRenderingMode } from 'pdf-lib'
 import { getDocument, VerbosityLevel } from 'pdfjs-dist'
 import { loadPdf, redactPdf } from '../../apps/zwart-lakken/pdf'
 import { loadDocx, redactDocx } from '../../apps/zwart-lakken/docx'
@@ -143,6 +143,12 @@ async function main() {
     const prepared = await redactPdf(source, selection(source.text, token))
     const exported = await raster(prepared.bytes, 1)
     assert(exported.pages === 3, 'Page count changed')
+    const saved = await PDFDocument.load(prepared.bytes, { updateMetadata: false })
+    const pageNodes = new Set(saved.getPages().map(page => page.ref.toString()))
+    const serializedPages = saved.context.enumerateIndirectObjects()
+      .filter(([, object]) => object instanceof PDFDict && object.get(PDFName.of('Type')) === PDFName.of('Page'))
+    assert(serializedPages.length === 3 && serializedPages.every(([ref]) => pageNodes.has(ref.toString())),
+      'Saved PDF contains page objects outside its output page tree')
     const first = await raster(prepared.bytes, 1)
     const middle = await raster(prepared.bytes, 2)
     const last = await raster(prepared.bytes, 3)

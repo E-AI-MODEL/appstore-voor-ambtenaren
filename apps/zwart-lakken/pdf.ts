@@ -162,9 +162,10 @@ export async function redactPdf(source: PdfSource, ranges: readonly Range[], onP
       checks.push({ kind: 'painted', ...geometry, layer })
     }
     if (!checks.some((check) => check.kind === 'rewritten' || (check.kind === 'painted' && check.marks.length))) unsafePdf()
-    const retiredRefs = await pruneObjects(out, retired)
+    const retiredStreams = indexRetiredStreams(retired)
+    const retiredRefs = await pruneObjects(out, retired, retiredStreams, current.pages)
     const bytes = await out.save({ useObjectStreams: false, updateFieldAppearances: false })
-    await verifyObjects(bytes, retiredRefs)
+    await verifyObjects(bytes, retiredRefs, retiredStreams, current.pages)
     const previews = await verifyExport(bytes, current.bytes, checks)
     return { bytes, previews, rewritten, painted: paintedPages }
   } catch (cause) {
@@ -223,15 +224,55 @@ function reachableObjects(pdf: PDFDocument) {
   return { reached, refs }
 }
 
+type RetiredStreams = ReadonlyMap<number, readonly Uint8Array[]>
+
+function indexRetiredStreams(retired: ReadonlySet<PDFObject>): RetiredStreams {
+  const streams = new Map<number, Uint8Array[]>()
+  for (const object of retired) {
+    if (!(object instanceof PDFStream)) continue
+    const bytes = object.getContents().slice()
+    const sameLength = streams.get(bytes.length)
+    if (sameLength) sameLength.push(bytes)
+    else streams.set(bytes.length, [bytes])
+  }
+  return streams
+}
+
+function verifyReachablePagesAndStreams(
+  pdf: PDFDocument,
+  reachable: ReadonlySet<PDFObject>,
+  retired: RetiredStreams,
+  expectedPageCount: number,
+) {
+  const pages = new Set<PDFObject>(pdf.getPages().map((page) => page.node))
+  if (pages.size !== expectedPageCount || pdf.getPageCount() !== expectedPageCount) unsafePdf()
+  for (const object of reachable) {
+    // Only the pages in this export's page tree may remain reachable.
+    if (object instanceof PDFDict && object.lookupMaybe(PDFName.of('Type'), PDFName) === PDFName.of('Page') && !pages.has(object)) unsafePdf()
+    if (!(object instanceof PDFStream)) continue
+    // Compare the stream contents, not their object numbers or identities.
+    const candidates = retired.get(object.getContentsSize())
+    if (!candidates) continue
+    const bytes = object.getContents()
+    if (candidates.some((source) => bytes.every((value, index) => source[index] === value))) unsafePdf()
+  }
+}
+
 /** pdf-lib saves registered objects even if unreachable. Flush deferred
  * font/image embeddings first; never discard a reachable shared stream.
  */
-async function pruneObjects(pdf: PDFDocument, retired: ReadonlySet<PDFObject>) {
+async function pruneObjects(
+  pdf: PDFDocument,
+  retired: ReadonlySet<PDFObject>,
+  retiredStreams: RetiredStreams,
+  expectedPageCount: number,
+) {
   await pdf.flush()
   const { reached, refs } = reachableObjects(pdf)
   for (const object of retired) {
     if (reached.has(object) || (object instanceof PDFRef && refs.has(object.toString()))) unsafePdf()
   }
+  verifyReachablePagesAndStreams(pdf, reached, retiredStreams, expectedPageCount)
   const retiredRefs = new Set<string>()
   for (const [ref, object] of pdf.context.enumerateIndirectObjects()) {
     if (retired.has(object) || retired.has(ref)) retiredRefs.add(ref.toString())
@@ -243,9 +284,15 @@ async function pruneObjects(pdf: PDFDocument, retired: ReadonlySet<PDFObject>) {
 /** Structural check of the actual serialized bytes. Not a guarantee about
  * arbitrary hidden content in otherwise reachable objects.
  */
-async function verifyObjects(bytes: Uint8Array, retiredRefs: ReadonlySet<string>) {
+async function verifyObjects(
+  bytes: Uint8Array,
+  retiredRefs: ReadonlySet<string>,
+  retiredStreams: RetiredStreams,
+  expectedPageCount: number,
+) {
   const pdf = await PDFDocument.load(bytes.slice(), { updateMetadata: false, throwOnInvalidObject: true })
-  const { refs } = reachableObjects(pdf)
+  const { reached, refs } = reachableObjects(pdf)
+  verifyReachablePagesAndStreams(pdf, reached, retiredStreams, expectedPageCount)
   for (const [ref] of pdf.context.enumerateIndirectObjects()) {
     if (!refs.has(ref.toString()) || retiredRefs.has(ref.toString())) unsafePdf()
   }
