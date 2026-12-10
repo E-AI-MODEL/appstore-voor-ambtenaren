@@ -1,9 +1,10 @@
 import JSZip from 'jszip'
-import { PDFDocument, PDFName, PDFString, StandardFonts, degrees, rgb, setTextRenderingMode, TextRenderingMode } from 'pdf-lib'
+import { PDFDocument, PDFName, PDFString, PDFRawStream, decodePDFRawStream, StandardFonts, degrees, rgb, setTextRenderingMode, TextRenderingMode } from 'pdf-lib'
 import { getDocument, VerbosityLevel } from 'pdfjs-dist'
 import { loadPdf, redactPdf } from '../../apps/zwart-lakken/pdf'
 import { loadDocx, redactDocx } from '../../apps/zwart-lakken/docx'
 import { printedPdf } from './printed-pdf'
+import { readContent } from '../../apps/zwart-lakken/pdf-content'
 
 const flat = (text: string) => text.replace(/\s+/g, '')
 function textOf(content: { items: unknown[] }) {
@@ -208,6 +209,34 @@ async function main() {
     assert(countPixels(one.context, 0, 0, one.context.canvas.width, one.context.canvas.height, isBlack) > 500, 'No black bars')
     // De pagina zonder balk is ongewijzigd overgenomen.
     assert(textOf(two.content) === source.pageText[1], 'Untouched page text changed: ' + JSON.stringify(textOf(two.content)))
+  })
+  await test('PDF rewritten page leaves no retired content stream in the serialized object table', async () => {
+    const bytes = decode(printedPdf)
+    const input = await PDFDocument.load(bytes.slice(), { updateMetadata: false })
+    const retired = readContent(input, 0)
+    assert(retired.length > 0, 'Fixture lacks original page content')
+    const source = await loadPdf(bytes)
+    const prepared = await redactPdf(source, selection(source.text, 'Jan Jansen'))
+    assert(prepared.rewritten === 1 && prepared.painted === 0, 'Regression must exercise the vector rewrite')
+    const output = await PDFDocument.load(prepared.bytes.slice(), { updateMetadata: false })
+    const sameBytes = (a: Uint8Array, b: Uint8Array) =>
+      a.length === b.length && a.every((byte, index) => byte === b[index])
+    for (const [ref, object] of output.context.enumerateIndirectObjects()) {
+      if (!(object instanceof PDFRawStream)) continue
+      const filter = object.dict.get(PDFName.of('Filter'))
+      if (filter && filter !== PDFName.of('FlateDecode')) continue
+      const decoded = decodePDFRawStream(object).decode()
+      assert(!retired.some(stream => sameBytes(stream, decoded)), 'Original page content survives in object ' + ref)
+    }
+  })
+  await test('PDF rejects a retired stream that is still reachable from another dictionary entry', async () => {
+    const input = await PDFDocument.load(decode(printedPdf), { updateMetadata: false })
+    const page = input.getPage(0)
+    const contents = page.node.get(PDFName.of('Contents'))
+    assert(contents, 'Fixture lacks original page content')
+    page.node.set(PDFName.of('RedactionRegression'), contents)
+    const source = await loadPdf(await input.save())
+    await rejects(() => redactPdf(source, selection(source.text, 'Jan Jansen')), 'Shared retired content must fail closed')
   })
   await test('PDF non-fill rendering mode rejected', async () => {
     const pdf = await PDFDocument.create()
